@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MyTown Explorer — Rewards</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F8F4EC; --panel:#EDE4D6; --border:#D7CCBB; --text:#3F2F23;
+  --muted:#5A4736; --accent:#1E90FF; --danger:#8b1c1c;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Poppins",sans-serif}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow-x:hidden}
+
+/* header & sidebar (same theme as app) */
+.header{position:fixed;top:0;left:0;width:100%;height:70px;background:var(--panel);
+border-bottom:4px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:1200}
+.header h1{font-size:20px;font-weight:600}
+.menu-btn{background:var(--text);color:var(--bg);border:none;padding:10px 14px;border-radius:10px;cursor:pointer}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);opacity:0;visibility:hidden;transition:opacity .25s;z-index:1100}
+.overlay.active{opacity:1;visibility:visible}
+.sidebar{position:fixed;top:70px;left:-320px;width:300px;height:calc(100vh - 70px);background:var(--panel);border-right:4px solid var(--border);
+padding:22px 18px;display:flex;flex-direction:column;gap:14px;align-items:center;transition:left .36s;z-index:1150}
+.sidebar.active{left:0}
+.profile-circle{width:120px;height:120px;border-radius:50%;overflow:hidden;border:6px solid var(--muted)}
+.profile-circle img{width:100%;height:100%;object-fit:cover}
+.username{font-weight:600;margin-top:8px}
+.side-btn{width:100%;padding:12px;border-radius:12px;border:none;background:var(--text);color:var(--bg);font-weight:600;cursor:pointer}
+.side-btn.logout{background:var(--danger)}
+
+/* main */
+.container{padding-top:110px;display:flex;align-items:center;justify-content:center}
+.card{width:92%;max-width:820px;background:var(--panel);border:3px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 8px 24px rgba(0,0,0,.06);position:relative;overflow:hidden}
+.header-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.points-large{font-size:48px;font-weight:800;color:var(--text)}
+.meta{color:var(--muted);font-weight:600}
+.small-note{color:var(--muted);font-size:14px;margin-top:6px}
+
+/* progress */
+.progress-wrap{margin-top:18px}
+.bar{height:18px;background:var(--border);border-radius:10px;overflow:hidden}
+.fill{height:100%;width:0%;background:var(--accent);transition:width .6s ease}
+.level-text{margin-top:8px;font-weight:600;color:var(--muted)}
+
+/* daily log */
+.daily-list{margin-top:18px;display:flex;gap:8px;flex-direction:column}
+.daily-item{display:flex;justify-content:space-between;background:rgba(0,0,0,.03);padding:8px;border-radius:8px}
+
+/* action row */
+.actions{display:flex;gap:12px;margin-top:18px}
+.btn{padding:10px 14px;border-radius:10px;border:none;background:var(--text);color:var(--bg);font-weight:700;cursor:pointer}
+.btn.alt{background:transparent;border:2px solid var(--text);color:var(--text)}
+
+/* confetti */
+.confetti {
+  position:fixed;pointer-events:none;left:0;top:0;width:100%;height:100%;z-index:9999;
+}
+
+/* small animations */
+.bump { animation: bump .45s ease; }
+@keyframes bump { 0% { transform: scale(1) } 40% { transform: scale(1.12) } 100% { transform: scale(1)} }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+  <h1>Rewards & Points</h1>
+  <div style="width:44px"></div>
+</header>
+
+<div class="overlay" onclick="closeSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="profile-circle"><img id="sideProfile" src="assets/images/pic1.jpg" alt="profile"></div>
+  <div class="username" id="sideName">Welcome</div>
+  <button class="side-btn" onclick="go('homepage.html')">🏠 Home</button>
+  <button class="side-btn" onclick="go('feed.html')">📸 Feed</button>
+  <button class="side-btn" onclick="go('browse.html')">📤 Browse</button>
+  <button class="side-btn" onclick="go('map.html')">🗺️ Map</button>
+  <button class="side-btn" onclick="go('profile.html')">👤 Profile</button>
+  <button class="side-btn logout" onclick="logoutUser()">🚪 Logout</button>
+</aside>
+
+<div class="container">
+  <div class="card" id="card">
+    <div class="header-row">
+      <div>
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:56px;height:56px;border-radius:12px;background:rgba(0,0,0,.04);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">🏆</div>
+          <div>
+            <div class="meta">Total Points</div>
+            <div class="points-large" id="totalPoints">0</div>
+            <div class="small-note" id="todayNote">Today's Gain: +0</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:right">
+        <div class="meta">Level Progress</div>
+        <div class="progress-wrap">
+          <div class="bar"><div class="fill" id="fillBar"></div></div>
+          <div class="level-text" id="levelText">Level 1 • 0%</div>
+        </div>
+        <div class="small-note" style="margin-top:10px">Keep using features to earn more points.</div>
+      </div>
+    </div>
+
+    <div class="daily-list" id="dailyList" style="margin-top:16px"></div>
+
+    <div class="actions">
+      <button class="btn" onclick="manualAwardDemo()">Simulate Usage (Test)</button>
+      <button class="btn alt" onclick="clearRewards()">Reset (dev)</button>
+    </div>
+  </div>
+</div>
+
+<!-- confetti container -->
+<div class="confetti" id="confetti"></div>
+
+<script>
+/* ---------------- Basic app helpers (sidebar + nav) ---------------- */
+(function(){
+  const data = JSON.parse(localStorage.getItem('mytownexplorer_data')||'{}');
+  if(data.username) document.getElementById('sideName').textContent='Welcome, '+data.username+'!';
+  if(data.profile) document.getElementById('sideProfile').src=data.profile;
+})();
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('active');document.querySelector('.overlay').classList.toggle('active')}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('active');document.querySelector('.overlay').classList.remove('active')}
+function go(url){ location.href = url }
+function logoutUser(){ localStorage.removeItem('mytownexplorer_data'); location.href='index.html' }
+
+/* ---------------- IndexedDB setup ---------------- */
+const DB_NAME = 'MyTownExplorerDB';
+const DB_VERSION = 1;
+const REWARDS_STORE = 'rewards';
+const USAGE_STORE = 'usage';
+
+let db;
+const openReq = indexedDB.open(DB_NAME, DB_VERSION);
+
+openReq.onupgradeneeded = (e) => {
+  db = e.target.result;
+  if(!db.objectStoreNames.contains(REWARDS_STORE)){
+    const st = db.createObjectStore(REWARDS_STORE, { keyPath: 'id' });
+    // default user entry
+    st.transaction.oncomplete = () => {};
+  }
+  if(!db.objectStoreNames.contains(USAGE_STORE)){
+    db.createObjectStore(USAGE_STORE, { keyPath: 'key' }); // key = feature|YYYY-MM-DD
+  }
+};
+
+openReq.onsuccess = (e) => {
+  db = e.target.result;
+  // ensure we have a rewards user row
+  initRewards().then(loadAndRender);
+};
+
+openReq.onerror = (e) => {
+  console.error('IndexedDB open error', e);
+  alert('Database error (rewards). Check console.');
+};
+
+/* ---------------- Initialize rewards row if missing ---------------- */
+function initRewards(){
+  return new Promise((res,rej)=>{
+    const tx = db.transaction(REWARDS_STORE,'readwrite');
+    const store = tx.objectStore(REWARDS_STORE);
+    const getReq = store.get('user');
+    getReq.onsuccess = () => {
+      if(!getReq.result){
+        store.put({ id:'user', total:0, lastAwardDate:null, history:[] });
+      }
+      res();
+    };
+    getReq.onerror = (e)=>rej(e);
+  });
+}
+
+/* ---------------- Utility date functions ---------------- */
+function todayKey(){
+  return (new Date()).toISOString().slice(0,10); // YYYY-MM-DD
+}
+
+/* ---------------- Award logic ----------------
+   awardFeatureUse(feature, points = 2)
+   - prevents duplicate award for same feature on same date
+   - records usage in usage store keyed by feature|date
+   - increments user's rewards total and pushes a small history entry
+   - triggers UI animation/confetti
+*/
+window.awardFeatureUse = async function(feature, points = 2){
+  if(!db) return console.warn('DB not ready');
+  if(!feature) return;
+
+  const date = todayKey();
+  const usageKey = feature + '|' + date;
+
+  // check usage store
+  const usageTx = db.transaction(USAGE_STORE,'readwrite');
+  const usageStore = usageTx.objectStore(USAGE_STORE);
+  const getUsage = usageStore.get(usageKey);
+
+  getUsage.onsuccess = function(){
+    if(getUsage.result){
+      // already awarded today for this feature
+      // console.log('Already awarded', feature, date);
+      return;
+    }
+    // mark as used today
+    usageStore.put({ key: usageKey, feature, date, points });
+
+    // update rewards total
+    const rTx = db.transaction(REWARDS_STORE,'readwrite');
+    const rStore = rTx.objectStore(REWARDS_STORE);
+    const getUser = rStore.get('user');
+
+    getUser.onsuccess = function(){
+      const user = getUser.result || { id:'user', total:0, history:[] };
+      const oldTotal = user.total || 0;
+      user.total = (user.total || 0) + points;
+      user.lastAwardDate = date;
+      // push history for UI
+      user.history = user.history || [];
+      user.history.unshift({ date, feature, points, time: Date.now() });
+      if(user.history.length>30) user.history.length = 30;
+      rStore.put(user);
+
+      // animate UI and confetti
+      animatePoints(oldTotal, user.total, points, feature);
+      // refresh UI
+      setTimeout(loadAndRender, 800);
+    };
+    getUser.onerror = (e)=>console.error(e);
+  };
+  getUsage.onerror = (e)=>console.error(e);
+};
+
+/* ---------------- Load and render UI ---------------- */
+async function loadAndRender(){
+  if(!db) return;
+  const tx = db.transaction(REWARDS_STORE,'readonly');
+  const store = tx.objectStore(REWARDS_STORE);
+  const req = store.get('user');
+  req.onsuccess = () => {
+    const user = req.result || { id:'user', total:0, history:[] };
+    renderUser(user);
+  };
+  req.onerror = (e)=>console.error(e);
+}
+
+function renderUser(user){
+  const totalEl = document.getElementById('totalPoints');
+  const fillEl = document.getElementById('fillBar');
+  const levelText = document.getElementById('levelText');
+  const todayNote = document.getElementById('todayNote');
+  const dailyList = document.getElementById('dailyList');
+
+  // Quick level math: every 50 points = level up
+  const total = user.total || 0;
+  const level = Math.floor(total / 50) + 1;
+  const progressPercent = Math.round(((total % 50) / 50) * 100);
+
+  // Set number (no animation here — animation triggered only on change)
+  totalEl.textContent = total;
+  fillEl.style.width = progressPercent + '%';
+  levelText.textContent = `Level ${level} • ${progressPercent}%`;
+
+  // Compute today's gains (sum of history entries matching today)
+  const today = todayKey();
+  const todays = (user.history || []).filter(h => h.date === today);
+  const todaysSum = todays.reduce((s,i)=>s+(i.points||0),0);
+  todayNote.textContent = `Today's Gain: +${todaysSum}`;
+
+  // Render recent history (first 6)
+  dailyList.innerHTML = '';
+  const items = (user.history || []).slice(0,10);
+  if(items.length===0){
+    dailyList.innerHTML = `<div class="daily-item" style="justify-content:center;color:var(--muted)">No recent activity yet — start using the app to earn points!</div>`;
+  } else {
+    items.forEach(it=>{
+      const div = document.createElement('div');
+      div.className = 'daily-item';
+      div.innerHTML = `<div style="font-weight:600">${it.feature}</div><div style="color:var(--muted)">+${it.points} • ${it.date}</div>`;
+      dailyList.appendChild(div);
+    });
+  }
+}
+
+/* ---------------- UI Animation + Confetti ---------------- */
+function animatePoints(from, to, gained, feature){
+  // bump card
+  const card = document.getElementById('card');
+  card.classList.add('bump');
+  setTimeout(()=>card.classList.remove('bump'),450);
+
+  // animate numeric counter
+  const totalEl = document.getElementById('totalPoints');
+  const start = from, end = to;
+  const duration = 700;
+  const startTime = performance.now();
+  (function tick(now){
+    const t = Math.min(1, (now - startTime) / duration);
+    const val = Math.round(start + (end - start) * t);
+    totalEl.textContent = val;
+    if(t < 1) requestAnimationFrame(tick);
+  })(performance.now());
+
+  // animate progress bar (based on final total)
+  // fetch final totals from DB and compute final percent after a short delay
+  setTimeout(async ()=>{
+    const tx = db.transaction(REWARDS_STORE,'readonly');
+    const store = tx.objectStore(REWARDS_STORE);
+    const r = store.get('user');
+    r.onsuccess = () => {
+      const user = r.result || { total:0 };
+      const total = user.total || 0;
+      const progressPercent = Math.round(((total % 50) / 50) * 100);
+      document.getElementById('fillBar').style.width = progressPercent + '%';
+      document.getElementById('levelText').textContent = `Level ${Math.floor(total/50)+1} • ${progressPercent}%`;
+      document.getElementById('todayNote').textContent = `Today's Gain: +${(user.history||[]).filter(h=>h.date===todayKey()).reduce((s,i)=>s+(i.points||0),0)}`;
+    };
+  }, 650);
+
+  // show confetti burst
+  confettiBurst(gained);
+}
+
+/* Simple confetti (DOM-based) */
+function confettiBurst(count = 22){
+  const wrap = document.getElementById('confetti');
+  const colors = ['#FF6B6B','#FFD166','#6BCB77','#4D96FF','#C084FC'];
+  const pieces = [];
+  for(let i=0;i<count;i++){
+    const el = document.createElement('div');
+    el.style.position='absolute';
+    el.style.left = (50 + (Math.random()*140 - 70)) + '%';
+    el.style.top = (30 + Math.random()*20) + '%';
+    el.style.width = (6 + Math.random()*8) + 'px';
+    el.style.height = (10 + Math.random()*12) + 'px';
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.transform = `rotate(${Math.floor(Math.random()*360)}deg)`;
+    el.style.borderRadius = '2px';
+    el.style.opacity = '0.95';
+    el.style.pointerEvents = 'none';
+    el.style.zIndex = '9999';
+    wrap.appendChild(el);
+    pieces.push(el);
+
+    // animate using CSS transitions
+    const dx = (Math.random()*600 - 300);
+    const dy = (200 + Math.random()*300);
+    const rot = (Math.random()*720 - 360);
+    el.style.transition = `transform 1200ms cubic-bezier(.2,.9,.3,1), opacity 1200ms linear`;
+    requestAnimationFrame(()=>{
+      el.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+      el.style.opacity = '0';
+    });
+  }
+
+  // cleanup
+  setTimeout(()=>{ pieces.forEach(p=>p.remove()); }, 1400);
+}
+
+/* ---------------- Automatic award on opening Rewards page (small visit bonus) ---------------- */
+(function(){
+  // award small point for opening this page so user sees feedback
+  try { window.awardFeatureUse && window.awardFeatureUse('open_rewards', 1); } catch(e){}
+})();
+
+/* ---------------- Utility: manual simulate and reset -------------- */
+function manualAwardDemo(){
+  // for testing: simulate visiting 1-3 features and award them
+  const features = ['map','browse','feed','profile','upload'];
+  const f = features[Math.floor(Math.random()*features.length)];
+  window.awardFeatureUse(f, 2);
+}
+function clearRewards(){
+  if(!confirm('Reset rewards for development?')) return;
+  const tx = db.transaction(REWARDS_STORE,'readwrite');
+  tx.objectStore(REWARDS_STORE).put({ id:'user', total:0, lastAwardDate:null, history:[] });
+  // clear usage store
+  const tx2 = db.transaction(USAGE_STORE,'readwrite');
+  const store2 = tx2.objectStore(USAGE_STORE);
+  const clearReq = store2.clear();
+  clearReq.onsuccess = ()=>{ loadAndRender(); alert('Reset done'); };
+}
+</script>
+</body>
+</html>

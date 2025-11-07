@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Geovibe</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-light:#F8F4EC;--bg-panel:#EDE4D6;--border:#D7CCBB;
+  --text-dark:#3F2F23;--hover:#5A4736;
+}
+*{box-sizing:border-box;font-family:"Poppins",sans-serif;margin:0;padding:0}
+body{background:var(--bg-light);color:var(--text-dark);
+display:flex;align-items:center;justify-content:center;height:100vh;}
+.box{background:var(--bg-panel);border-top:4px solid var(--border);
+border-radius:12px;width:90%;max-width:400px;padding:30px;text-align:center;
+box-shadow:0 6px 25px rgba(0,0,0,.1);animation:fade .6s ease;}
+h1{margin-bottom:10px;font-weight:600}
+p{font-size:14px;margin-bottom:15px}
+input{width:100%;padding:12px;margin:8px 0;border-radius:8px;
+border:2px solid var(--border);background:transparent;}
+button{width:100%;padding:12px;margin-top:10px;border:none;
+border-radius:10px;background:var(--text-dark);color:var(--bg-light);
+font-weight:600;cursor:pointer;transition:.3s;}
+button:hover{background:var(--hover);transform:translateY(-2px)}
+small{display:block;margin-top:10px;color:var(--hover);cursor:pointer;}
+.gallery{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:10px 0;}
+.gallery img{width:60px;height:60px;border-radius:10px;border:3px solid var(--border);
+cursor:pointer;object-fit:cover;transition:.3s;}
+.gallery img.active{border:3px solid var(--text-dark);transform:scale(1.1);}
+@keyframes fade{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<div class="box" id="entryBox">
+  <h1>Geovibe</h1>
+  <p>Log in or Sign up to continue</p>
+  <button onclick="showLogin()">Log In</button>
+  <button onclick="showSignup()">Sign Up</button>
+</div>
+
+<div class="box" id="loginBox" style="display:none">
+  <h2>Welcome Back!</h2>
+  <input id="loginUser" placeholder="Username">
+  <input id="loginPass" type="password" placeholder="Password">
+  <button onclick="loginUser()">Log In</button>
+  <small onclick="showSignup()">Create account</small>
+</div>
+
+<div class="box" id="signupBox" style="display:none">
+  <h2>Create Account</h2>
+  <div class="gallery" id="gallery">
+    <img src="profile1.jpg">
+    <img src="profile2.png">
+    <img src="profile3.png">
+    <img src="profile4.png">
+    <img src="profile5.png">
+    <img src="profile6.jpg">
+    <img src="profile6.png">
+  </div>
+  <input id="signupUser" placeholder="Username">
+  <input id="signupPass" type="password" placeholder="Password">
+  <button onclick="signupUser()">Sign Up</button>
+  <small onclick="showLogin()">Already have an account?</small>
+</div>
+
+<script>
+let selectedPic="";
+window.addEventListener('load',()=>{
+  const data=JSON.parse(localStorage.getItem('mytownexplorer_data')||'{}');
+  if(data.loggedIn){window.location.href='homepage.html';}
+});
+function showLogin(){entryBox.style.display='none';signupBox.style.display='none';loginBox.style.display='block';}
+function showSignup(){entryBox.style.display='none';loginBox.style.display='none';signupBox.style.display='block';}
+document.querySelectorAll('#gallery img').forEach(img=>{
+  img.addEventListener('click',()=>{
+    document.querySelectorAll('#gallery img').forEach(i=>i.classList.remove('active'));
+    img.classList.add('active');selectedPic=img.src;
+  });
+});
+function signupUser(){
+  const username=document.getElementById('signupUser').value.trim();
+  if(!username){alert('Enter username');return;}
+  const data={loggedIn:true,username:username,profile:selectedPic||'assets/images/pic1.jpg'};
+  localStorage.setItem('mytownexplorer_data',JSON.stringify(data));
+  window.location.href='homepage.html';
+}
+function loginUser(){
+  const username=document.getElementById('loginUser').value.trim();
+  if(!username){alert('Enter username');return;}
+  const data={loggedIn:true,username:username};
+  localStorage.setItem('mytownexplorer_data',JSON.stringify(data));
+  window.location.href='homepage.html';
+}
+</script>
+</body>
+</html>

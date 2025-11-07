@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MyTown Explorer — Feed</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F8F4EC;
+  --panel:#EDE4D6;
+  --border:#D7CCBB;
+  --text:#3F2F23;
+  --muted:#5A4736;
+  --danger:#8b1c1c;
+  --glass:rgba(237,228,214,0.86);
+}
+*{box-sizing:border-box;font-family:"Poppins",sans-serif;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden}
+.header{
+  position:fixed;top:0;left:0;width:100%;height:70px;
+  background:var(--panel);border-bottom:4px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;z-index:1200;
+}
+.header h1{font-size:20px;font-weight:600;}
+.menu-btn{background:var(--text);color:var(--bg);border:none;
+  padding:10px 14px;border-radius:10px;font-size:18px;cursor:pointer;}
+.menu-btn:hover{transform:scale(1.05);background:var(--muted)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);
+  opacity:0;visibility:hidden;transition:opacity .3s;z-index:1100;}
+.overlay.active{opacity:1;visibility:visible;}
+.sidebar{
+  position:fixed;top:70px;left:-320px;width:300px;height:calc(100vh - 70px);
+  background:var(--panel);border-right:4px solid var(--border);
+  padding:22px 18px;display:flex;flex-direction:column;gap:14px;align-items:center;
+  transition:left .4s;z-index:1150;
+}
+.sidebar.active{left:0;}
+.profile-circle{width:120px;height:120px;border-radius:50%;overflow:hidden;
+  border:6px solid var(--muted);cursor:pointer;}
+.profile-circle img{width:100%;height:100%;object-fit:cover;}
+.username{font-weight:600;margin-top:8px;}
+.sep{width:80%;height:3px;background:var(--border);border-radius:3px;margin:8px 0;}
+.side-btn{width:100%;padding:12px;border-radius:12px;border:none;
+  background:var(--text);color:var(--bg);font-weight:600;cursor:pointer;}
+.side-btn:hover{background:var(--muted);}
+.side-btn.logout{background:var(--danger);}
+
+/* Feed area */
+.feed{
+  position:absolute;top:70px;left:0;right:0;bottom:60px;
+  overflow-y:scroll;scroll-snap-type:y mandatory;scroll-behavior:smooth;
+  -webkit-overflow-scrolling:touch;
+}
+.post{
+  scroll-snap-align:start;position:relative;width:100%;height:100vh;
+  display:flex;align-items:center;justify-content:center;background:var(--bg);
+  border-bottom:3px solid var(--border);overflow:hidden;
+}
+.post .bg-blur{position:absolute;inset:0;background-size:cover;
+  background-position:center;filter:blur(20px) brightness(.55);
+  transform:scale(1.06);z-index:0;}
+.post .media{
+  z-index:1;max-width:94vw;max-height:86vh;border-radius:18px;border:6px solid var(--panel);
+  box-shadow:0 18px 40px rgba(31,22,16,.28);object-fit:cover;
+}
+.post .top-info{
+  position:absolute;top:10px;left:10px;right:10px;padding:12px;border-radius:10px;
+  background:var(--glass);border:2px solid var(--border);z-index:2;
+}
+.post .top-info h2{margin:0;font-size:1rem;}
+.post .top-info p{margin-top:6px;color:var(--muted);font-size:.9rem;}
+
+/* Bottom bar */
+.bottom-bar{
+  position:fixed;bottom:0;left:0;width:100%;height:60px;
+  background:var(--panel);border-top:4px solid var(--border);
+  display:flex;align-items:center;justify-content:center;gap:40px;z-index:1300;
+}
+.bottom-bar button{
+  background:var(--text);color:var(--bg);border:none;border-radius:50%;
+  width:50px;height:50px;font-size:20px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:transform .2s,background .2s;
+}
+.bottom-bar button:hover{background:var(--muted);transform:translateY(-4px);}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:none;}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+  <h1>Posts & Reels</h1>
+  <div style="width:44px"></div>
+</header>
+
+<div class="overlay" onclick="closeSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="profile-circle" onclick="closeSidebar()">
+    <img id="sideProfile" src="assets/images/pic1.jpg" alt="profile">
+  </div>
+  <div class="username" id="sideName">Welcome</div>
+  <div class="sep"></div>
+
+  <button class="side-btn" onclick="go('homepage.html')">🏠 Home</button>
+  <button class="side-btn" onclick="go('feed.html')">📸 Feed</button>
+  <button class="side-btn" onclick="go('browse.html')">📤 Browse</button>
+  <button class="side-btn" onclick="go('rewards.html')">🏅 Rewards</button>
+  <button class="side-btn" onclick="go('map.html')">🗺️ Mapping Service</button>
+  <button class="side-btn" onclick="go('profile.html')">🪪 Profile</button>
+  <button class="side-btn logout" onclick="logoutUser()">➜] Logout</button>
+</aside>
+
+<main class="feed" id="feed"></main>
+
+<div class="bottom-bar">
+  <button id="likeBtn" onclick="likeSelected()">👍</button>
+  <button id="dislikeBtn" onclick="dislikeSelected()">👎</button>
+  <button onclick="openComments()">💬</button>
+</div>
+
+<script>
+// ------------------ LOGIN & SIDEBAR ------------------
+(function(){
+  const data = JSON.parse(localStorage.getItem('mytownexplorer_data')||'{}');
+  if(!data.loggedIn){ location.href='index.html'; return; }
+  if(data.username) document.getElementById('sideName').textContent='Welcome, '+data.username+'!';
+  if(data.profile) document.getElementById('sideProfile').src=data.profile;
+})();
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('active');
+  document.querySelector('.overlay').classList.toggle('active');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('active');
+  document.querySelector('.overlay').classList.remove('active');
+}
+function go(url){ location.href=url; }
+function logoutUser(){ localStorage.removeItem('mytownexplorer_data'); location.href='index.html'; }
+
+// ------------------ INDEXEDDB SETUP ------------------
+let db;
+const request = indexedDB.open("MyTownExplorerDB", 1);
+request.onupgradeneeded = (e) => {
+  db = e.target.result;
+  db.createObjectStore("posts", { keyPath: "id", autoIncrement: true });
+};
+request.onsuccess = (e) => {
+  db = e.target.result;
+  console.log("✅ IndexedDB ready");
+  renderFeed();
+};
+request.onerror = (e) => {
+  console.error("❌ IndexedDB error", e);
+};
+
+// ------------------ FEED RENDERING ------------------
+let currentId=null;
+function renderFeed(){
+  const feed=document.getElementById('feed');
+  feed.innerHTML='';
+
+  if(!db){console.warn("DB not ready yet");return;}
+
+  const tx = db.transaction('posts', 'readonly');
+  const store = tx.objectStore('posts');
+  const getAllReq = store.getAll();
+
+  getAllReq.onsuccess = () => {
+    const posts = getAllReq.result.reverse(); // newest first
+    if(posts.length === 0){
+      feed.innerHTML=`<div style="display:flex;height:calc(100vh - 70px);align-items:center;justify-content:center;color:var(--muted)">
+        <div><h2>No posts yet</h2><p>Use Browse → Upload to add your first post.</p></div></div>`;
+      return;
+    }
+    posts.forEach(p=>{
+      const sec=document.createElement('section');sec.className='post';sec.dataset.id=p.id;
+      const blur=document.createElement('div');blur.className='bg-blur';blur.style.backgroundImage=`url('${p.src}')`;sec.appendChild(blur);
+      let media;
+      if(p.type==='video'){
+        media=document.createElement('video');media.src=p.src;media.controls=true;media.playsInline=true;
+      } else {
+        media=document.createElement('img');media.src=p.src;media.alt=p.title||'';
+      }
+      media.className='media';sec.appendChild(media);
+      const top=document.createElement('div');top.className='top-info';
+      top.innerHTML=`<h2>${p.title||'Untitled'}</h2><p>${p.desc||''}</p>`;
+      sec.appendChild(top);
+      feed.appendChild(sec);
+    });
+    setTimeout(()=>{const f=document.querySelector('.post');if(f)selectPost(f.dataset.id);},100);
+  };
+}
+
+// ------------------ LIKE / DISLIKE ------------------
+function selectPost(id){currentId=id;}
+
+function likeSelected(){
+  if(!currentId)return alert('Select a post first');
+  const tx = db.transaction('posts', 'readwrite');
+  const store = tx.objectStore('posts');
+  const getReq = store.get(Number(currentId));
+  getReq.onsuccess = ()=>{
+    const post = getReq.result;
+    post.likes = (post.likes||0)+1;
+    store.put(post);
+    animateBtn('likeBtn');
+  };
+}
+
+function dislikeSelected(){
+  if(!currentId)return alert('Select a post first');
+  const tx = db.transaction('posts', 'readwrite');
+  const store = tx.objectStore('posts');
+  const getReq = store.get(Number(currentId));
+  getReq.onsuccess = ()=>{
+    const post = getReq.result;
+    post.dislikes = (post.dislikes||0)+1;
+    store.put(post);
+    animateBtn('dislikeBtn');
+  };
+}
+
+function openComments(){alert('Comments coming soon');}
+function animateBtn(id){
+  const b=document.getElementById(id);
+  b.style.transform='scale(1.2)';
+  setTimeout(()=>b.style.transform='',150);
+}
+
+// ------------------ TRACK CURRENT VISIBLE POST ------------------
+(function(){
+  const feed=document.getElementById('feed');
+  let ticking=false;
+  feed.addEventListener('scroll',()=>{
+    if(ticking)return;
+    window.requestAnimationFrame(()=>{
+      const posts=Array.from(document.querySelectorAll('.post'));
+      const mid=window.innerHeight/2+70;
+      let nearest=null,dist=Infinity;
+      posts.forEach(el=>{
+        const r=el.getBoundingClientRect();
+        const d=Math.abs(r.top+r.height/2-mid);
+        if(d<dist){dist=d;nearest=el;}
+      });
+      if(nearest)selectPost(nearest.dataset.id);
+      ticking=false;
+    });
+    ticking=true;
+  },{passive:true});
+})();
+</script>
+</body>
+</html>

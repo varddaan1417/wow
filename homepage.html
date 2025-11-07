@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MyTown Explorer - Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#F8F4EC;--panel:#EDE4D6;--border:#D7CCBB;--text:#3F2F23;--hover:#5A4736;--danger:#8b1c1c;}
+*{box-sizing:border-box;font-family:"Poppins",sans-serif;margin:0;padding:0}
+body,html{width:100%;height:100%;background:var(--bg);color:var(--text);overflow:hidden}
+
+/* HEADER */
+.header{background:var(--panel);border-bottom:4px solid var(--border);
+height:70px;display:flex;align-items:center;justify-content:space-between;
+padding:0 18px;position:fixed;top:0;left:0;width:100%;z-index:1000;}
+.header h1{font-size:24px;font-weight:700}
+.logo-btn{background:var(--text);color:var(--bg);border:none;padding:10px 15px;
+border-radius:10px;cursor:pointer;transition:.3s;font-size:20px;}
+.logo-btn:hover{background:var(--hover);transform:scale(1.1)}
+
+/* SIDEBAR */
+.overlay{position:fixed;top:0;left:0;width:100vw;height:100vh;
+background:rgba(0,0,0,.4);opacity:0;visibility:hidden;transition:.4s;z-index:999;}
+.overlay.active{opacity:1;visibility:visible}
+.sidebar{position:fixed;top:70px;left:-300px;width:260px;height:calc(100vh - 70px);
+background:var(--panel);border-right:4px solid var(--border);
+transition:left .5s cubic-bezier(.77,0,.175,1);z-index:1001;
+display:flex;flex-direction:column;align-items:center;padding-top:25px;transform:rotateY(15deg);}
+.sidebar.active{left:0;transform:rotateY(0deg);}
+.profile-area{text-align:center;margin-bottom:20px;}
+.profile-pic{width:120px;height:120px;border-radius:50%;border:6px solid var(--hover);
+overflow:hidden;cursor:pointer;transition:transform .4s;}
+.profile-pic:hover{transform:scale(1.07);}
+.profile-pic img{width:100%;height:100%;object-fit:cover}
+.username{margin-top:10px;font-weight:600;font-size:18px}
+.line{width:100px;height: 30px;background:var(--border);margin:10px 0;border-radius:3px}
+.sidebar button{width:85%;padding:12px;margin:7px 0;border:none;
+border-radius:12px;background:var(--text);color:var(--bg);
+font-weight:600;font-size:18px;cursor:pointer;transition:.3s;}
+.sidebar button:hover{background:var(--hover);transform:translateX(4px);}
+.sidebar .logout{background:var(--danger);}
+.sidebar .logout:hover{background:#a62828;}
+
+/* MAIN AREA */
+main{position:absolute;top:70px;left:0;width:100%;height:calc(100% - 70px);
+display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+padding-top:15px;gap:20px;}
+#map{width:94%;height:60%;border:4px solid var(--border);
+border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);
+opacity:0;transform:scale(0.95);animation:mapIn 1s ease forwards;}
+/* STRAIGHT LINE BUTTONS */
+.actions{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap: 500px;
+  flex-wrap:nowrap;
+}
+.actions button{
+  background:var(--text);
+  color:var(--bg);
+  border:none;
+  padding:14px 22px;
+  border-radius:10px;
+  font-weight:600;
+  font-size:16px;
+  cursor:pointer;
+  transition:.3s;
+  size: 500px;
+}
+.actions button:hover{
+  background:var(--hover);
+  transform:scale(1.07);
+}
+@keyframes mapIn{to{opacity:1;transform:scale(1)}}
+@media(max-width:768px){
+  #map{width:96%;height:55%;}
+  .sidebar{width:230px;}
+  .actions{gap:12px;flex-wrap:wrap;}
+  .actions button{padding:12px 18px;font-size:15px;}
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <button class="logo-btn" onclick="toggleSidebar()">☰</button>
+  <h1>MyTown Explorer</h1>
+</div>
+
+<div class="overlay" onclick="closeSidebar()"></div>
+<aside class="sidebar">
+  <div class="profile-area">
+    <div class="profile-pic" onclick="closeSidebar()">
+      <img id="profileImg" src="logo2.png" alt="Profile">
+    </div>
+    <p id="username" class="username">Welcome!</p>
+  </div>
+  <div class="line"></div>
+  <button onclick="window.location.href='profile.html'">🪪 Profile</button>
+  <button onclick="window.location.href='rewards.html'">🏅 Rewards</button>
+  <button onclick="window.location.href='map.html'">🧭 Mapping Service</button>
+  <button class="side-btn" onclick="go('feed.html')">📸 Feed</button>
+  <button class="side-btn" onclick="go('browse.html')">📤 Browse</button>
+  <button class="side-btn" onclick="go('ai.html')">֎ Exploree</button>
+  <button class="logout" onclick="logoutUser()">➜] Logout</button>
+</aside>
+
+<main>
+  <div id="map"></div>
+  <div class="actions">
+    <button onclick="window.location.href='feed.html'">🢁 Travel Post's & Reel's</button>
+    <button onclick="alert('AI coming soon')"> ֎ Explore(AI Assistant) </button>
+    <button onclick="window.location.href='browse.html'">📤 Make Posts & Reels</button>
+  </div>
+</main>
+
+<script>
+function toggleSidebar(){
+  document.querySelector('.sidebar').classList.toggle('active');
+  document.querySelector('.overlay').classList.toggle('active');
+}
+function closeSidebar(){
+  document.querySelector('.sidebar').classList.remove('active');
+  document.querySelector('.overlay').classList.remove('active');
+}
+window.addEventListener('DOMContentLoaded',()=>{
+  const data=JSON.parse(localStorage.getItem('mytownexplorer_data')||'{}');
+  if(!data.loggedIn){window.location.href='index.html';return;}
+  if(data.username)document.getElementById('username').textContent='Welcome, '+data.username+'!';
+  if(data.profile)document.getElementById('profileImg').src=data.profile;
+  initMap();
+});
+function logoutUser(){
+  localStorage.removeItem('mytownexplorer_data');
+  window.location.href='index.html';
+}
+function initMap(){
+  const map=L.map('map').setView([20.5937,78.9629],5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19,attribution:'&copy; OpenStreetMap'
+  }).addTo(map);
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const {latitude,longitude}=pos.coords;
+      map.setView([latitude,longitude],13);
+      L.marker([latitude,longitude]).addTo(map).bindPopup("You are here!").openPopup();
+    });
+  }
+  setTimeout(()=>map.invalidateSize(),500);
+}
+</script>
+</body>
+</html>

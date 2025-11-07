@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<title>MyTown Explorer — Map</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+:root{
+  --bg:#F8F4EC;--panel:#EDE4D6;--border:#D7CCBB;--text:#3F2F23;--muted:#5A4736;--danger:#8b1c1c;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Poppins",sans-serif;}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden}
+
+/* Header */
+.header{position:fixed;top:0;left:0;width:100%;height:70px;background:var(--panel);
+border-bottom:4px solid var(--border);display:flex;align-items:center;justify-content:space-between;
+padding:0 14px;z-index:1200;}
+.header h1{font-size:20px;font-weight:600;}
+.menu-btn{background:var(--text);color:var(--bg);border:none;padding:10px 14px;border-radius:10px;font-size:18px;cursor:pointer;}
+.menu-btn:hover{background:var(--muted);}
+
+/* Overlay + Sidebar */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);
+opacity:0;visibility:hidden;transition:opacity .3s;z-index:1100;}
+.overlay.active{opacity:1;visibility:visible;}
+.sidebar{position:fixed;top:70px;left:-320px;width:300px;height:calc(100vh - 70px);
+background:var(--panel);border-right:4px solid var(--border);padding:22px 18px;
+display:flex;flex-direction:column;gap:14px;align-items:center;transition:left .4s;z-index:1150;}
+.sidebar.active{left:0;}
+.profile-circle{width:120px;height:120px;border-radius:50%;overflow:hidden;border:6px solid var(--muted);}
+.profile-circle img{width:100%;height:100%;object-fit:cover;}
+.username{font-weight:600;margin-top:8px;}
+.side-btn{width:100%;padding:12px;border-radius:12px;border:none;
+background:var(--text);color:var(--bg);font-weight:600;cursor:pointer;}
+.side-btn:hover{background:var(--muted);}
+.side-btn.logout{background:var(--danger);}
+
+/* Top search bar */
+.topbar{position:fixed;top:70px;left:0;right:0;height:60px;background:var(--panel);
+border-bottom:4px solid var(--border);display:flex;align-items:center;justify-content:center;gap:12px;
+padding:0 20px;z-index:1000;flex-wrap:wrap;}
+input[type="text"]{padding:10px;border:2px solid var(--border);border-radius:8px;width:200px;background:var(--bg);}
+button.search-btn{background:var(--text);color:var(--bg);border:none;padding:10px 20px;border-radius:10px;
+cursor:pointer;font-weight:600;transition:.3s;}
+button.search-btn:hover{background:var(--muted);}
+
+/* Map + Weather bar */
+#map{position:absolute;top:130px;left:0;right:0;bottom:0;z-index:1;}
+.weather-bar{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);
+background:rgba(237,228,214,0.92);border:2px solid var(--border);border-radius:12px;
+padding:10px 18px;display:none;align-items:center;gap:10px;box-shadow:0 4px 10px rgba(0,0,0,0.2);z-index:2000;}
+.weather-bar img{width:30px;height:30px;}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+  <h1>Find Your Route</h1>
+  <div style="width:44px"></div>
+</header>
+
+<div class="overlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="profile-circle"><img id="sideProfile" src="assets/images/pic1.jpg" alt="profile"></div>
+  <div class="username" id="sideName">Welcome</div>
+  <button class="side-btn" onclick="go('homepage.html')">🏠 Home</button>
+  <button onclick="window.location.href='profile.html'">🪪 Profile</button>
+  <button onclick="alert('Rewards coming soon')">🏅 Rewards</button>
+  <button class="side-btn" onclick="go('feed.html')">📸 Feed</button>
+  <button class="side-btn" onclick="go('browse.html')">📤 Browse</button>
+  <button class="side-btn" onclick="go('map.html')">🗺️ Map</button>
+  <button class="side-btn" onclick="alert('AI coming soon')">֎ Exploree</button>
+  <button class="side-btn logout" onclick="logoutUser()">🚪 Logout</button>
+</aside>
+
+<div class="topbar">
+  <input type="text" id="from" placeholder="From (Your Location)">
+  <input type="text" id="to" placeholder="To (Destination)">
+  <button class="search-btn" onclick="searchRoute()">Search Route</button>
+</div>
+
+<div id="map"></div>
+
+<div class="weather-bar" id="weatherBar">
+  <img id="weatherIcon" alt="icon"><span id="weatherText">Loading...</span>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ---------- Sidebar ---------- */
+(function(){
+  const data = JSON.parse(localStorage.getItem('mytownexplorer_data')||'{}');
+  if(data.username) document.getElementById('sideName').textContent='Welcome, '+data.username+'!';
+})();
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('active');document.querySelector('.overlay').classList.toggle('active');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('active');document.querySelector('.overlay').classList.remove('active');}
+function go(u){location.href=u;}
+function logoutUser(){localStorage.removeItem('mytownexplorer_data');location.href='index.html';}
+
+/* ---------- Map ---------- */
+let map=L.map('map').setView([20.5937,78.9629],5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+let routeLayer=null;
+
+/* ---------- Helpers ---------- */
+async function geocode(place){
+  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(place)}`);
+  const d=await r.json();if(!d.length)throw new Error("Not found");
+  return [parseFloat(d[0].lat),parseFloat(d[0].lon)];
+}
+
+/* ---------- Search Route ---------- */
+async function searchRoute(){
+  const fromVal=document.getElementById('from').value.trim();
+  const toVal=document.getElementById('to').value.trim();
+  if(!toVal)return alert('Please enter destination.');
+
+  try{
+    const from=fromVal?await geocode(fromVal):[20.5937,78.9629];
+    const to=await geocode(toVal);
+
+    const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`);
+    const data=await res.json();
+    if(!data.routes.length)throw new Error("No route");
+    const coords=data.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+    if(routeLayer)map.removeLayer(routeLayer);
+    routeLayer=L.polyline(coords,{color:'blue',weight:5}).addTo(map);
+    map.fitBounds(routeLayer.getBounds());
+
+    // Store destination
+    localStorage.setItem('lastDestination', JSON.stringify({name:toVal,lat:to[0],lon:to[1]}));
+
+    showWeather(to[0],to[1],toVal);
+  }catch(e){
+    console.error(e);
+    alert("Couldn't find route.");
+  }
+}
+
+/* ---------- Weather ---------- */
+async function showWeather(lat,lon,place){
+  const apiKey="79d876def8f703f3e2931539b9784649"; // <-- Replace this
+  try{
+    const r=await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`);
+    const d=await r.json();
+    if(d.cod!==200)throw new Error("Weather error");
+    const icon=`https://openweathermap.org/img/wn/${d.weather[0].icon}.png`;
+    document.getElementById('weatherIcon').src=icon;
+    document.getElementById('weatherText').textContent=`${place}: ${d.weather[0].main}, ${d.main.temp.toFixed(1)}°C`;
+    document.getElementById('weatherBar').style.display='flex';
+  }catch(err){
+    console.error(err);
+    document.getElementById('weatherBar').style.display='none';
+  }
+}
+
+/* ---------- Auto-load stored destination weather ---------- */
+(function(){
+  const last=localStorage.getItem('lastDestination');
+  if(last){
+    const d=JSON.parse(last);
+    showWeather(d.lat,d.lon,d.name);
+  }
+})();
+</script>
+</body>
+</html>

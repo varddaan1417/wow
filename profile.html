@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyTown Explorer — Profile</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F8F4EC;--panel:#EDE4D6;--border:#D7CCBB;--text:#3F2F23;--muted:#5A4736;--danger:#8b1c1c;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Poppins",sans-serif;}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow-x:hidden;}
+
+/* Header */
+.header{position:fixed;top:0;left:0;width:100%;height:70px;background:var(--panel);
+border-bottom:4px solid var(--border);display:flex;align-items:center;justify-content:space-between;
+padding:0 14px;z-index:1200;}
+.header h1{font-size:20px;font-weight:600;}
+.menu-btn{background:var(--text);color:var(--bg);border:none;padding:10px 14px;border-radius:10px;font-size:18px;cursor:pointer;}
+.menu-btn:hover{background:var(--muted);}
+
+/* Overlay + Sidebar */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);opacity:0;visibility:hidden;
+transition:opacity .3s;z-index:1100;}
+.overlay.active{opacity:1;visibility:visible;}
+.sidebar{position:fixed;top:70px;left:-320px;width:300px;height:calc(100vh - 70px);
+background:var(--panel);border-right:4px solid var(--border);padding:22px 18px;
+display:flex;flex-direction:column;gap:14px;align-items:center;transition:left .4s;z-index:1150;}
+.sidebar.active{left:0;}
+.profile-circle{width:120px;height:120px;border-radius:50%;overflow:hidden;border:6px solid var(--muted);}
+.profile-circle img{width:100%;height:100%;object-fit:cover;}
+.username{font-weight:600;margin-top:8px;}
+.side-btn{width:100%;padding:12px;border-radius:12px;border:none;background:var(--text);
+color:var(--bg);font-weight:600;cursor:pointer;}
+.side-btn.logout{background:var(--danger);}
+.side-btn:hover{background:var(--muted);}
+
+/* Profile Section */
+.profile-container{padding-top:100px;max-width:900px;margin:auto;text-align:center;}
+.profile-pic{width:140px;height:140px;border-radius:50%;border:5px solid var(--muted);
+overflow:hidden;margin:auto;}
+.profile-pic img{width:100%;height:100%;object-fit:cover;}
+.profile-name{font-size:22px;font-weight:600;margin-top:10px;}
+.profile-bio{color:var(--muted);margin-top:6px;font-size:15px;}
+.edit-btn{margin-top:12px;background:var(--text);color:var(--bg);border:none;
+padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:600;}
+.edit-btn:hover{background:var(--muted);}
+
+/* Posts grid */
+.posts-section{margin-top:30px;padding:0 12px;}
+.posts-title{font-size:18px;font-weight:600;margin-bottom:12px;}
+.posts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+.posts-grid img{width:100%;height:150px;object-fit:cover;border-radius:10px;border:3px solid var(--border);}
+.no-posts{text-align:center;color:var(--muted);margin-top:20px;}
+
+/* Edit Modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;
+align-items:center;justify-content:center;z-index:2000;}
+.modal-content{background:var(--panel);padding:20px;border-radius:12px;width:90%;
+max-width:400px;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.2);}
+.modal-content input{width:100%;padding:10px;margin:10px 0;border:2px solid var(--border);
+border-radius:8px;}
+.modal-content button{padding:10px 16px;border:none;border-radius:8px;cursor:pointer;font-weight:600;}
+.save-btn{background:var(--text);color:var(--bg);}
+.cancel-btn{background:var(--danger);color:#fff;margin-left:8px;}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+  <h1>Your Profile</h1>
+  <div style="width:44px"></div>
+</header>
+
+<div class="overlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="profile-circle"><img id="sideProfile" src="assets/images/pic1.jpg" alt="profile"></div>
+  <div class="username" id="sideName">Welcome</div>
+  <button class="side-btn" onclick="go('homepage.html')">🏠 Home</button>
+  <button class="side-btn" onclick="go('feed.html')">📸 Feed</button>
+  <button class="side-btn" onclick="go('browse.html')">📤 Browse</button>
+  <button class="side-btn" onclick="go('map.html')">🗺️ Map</button>
+  <button class="side-btn" onclick="go('profile.html')">👤 Profile</button>
+  <button class="side-btn logout" onclick="logoutUser()">🚪 Logout</button>
+</aside>
+
+<section class="profile-container">
+  <div class="profile-pic">
+    <img id="profileImg" src="assets/images/pic1.jpg" alt="Profile">
+  </div>
+  <div class="profile-name" id="profileName">User Name</div>
+  <div class="profile-bio" id="profileBio">Traveler & Explorer ✈️</div>
+  <button class="edit-btn" onclick="openEdit()">Edit Profile</button>
+
+  <div class="posts-section">
+    <div class="posts-title">Your Posts</div>
+    <div class="posts-grid" id="postsGrid"></div>
+    <div class="no-posts" id="noPosts">No posts uploaded yet!</div>
+  </div>
+</section>
+
+<!-- Edit Modal -->
+<div class="modal" id="editModal">
+  <div class="modal-content">
+    <h3>Edit Profile</h3>
+    <input type="text" id="editName" placeholder="Change Username">
+    <input type="text" id="editBio" placeholder="Change Bio">
+    <input type="file" id="editImage" accept="image/*">
+    <div style="margin-top:10px;">
+      <button class="save-btn" onclick="saveChanges()">Save</button>
+      <button class="cancel-btn" onclick="closeEdit()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Sidebar ---------- */
+ (function(){
+  const data=JSON.parse(localStorage.getItem('mytownexplorer_data')||'{}');
+  if(data.username) document.getElementById('sideName').textContent='Welcome, '+data.username+'!';
+  if(data.profile) document.getElementById('sideProfile').src=data.profile;
+ })();
+ function toggleSidebar(){document.getElementById('sidebar').classList.toggle('active');document.querySelector('.overlay').classList.toggle('active');}
+ function closeSidebar(){document.getElementById('sidebar').classList.remove('active');document.querySelector('.overlay').classList.remove('active');}
+ function go(u){location.href=u;}
+ function logoutUser(){localStorage.removeItem('mytownexplorer_data');location.href='index.html';}
+
+ /* ---------- Profile ---------- */
+ const userData=JSON.parse(localStorage.getItem('mytownexplorer_data')||'{}');
+ document.getElementById('profileName').textContent=userData.username||"Traveler";
+ if(userData.profile)document.getElementById('profileImg').src=userData.profile;
+ // ---------- IndexedDB: robust load + migration + render ----------
+ let db;
+ const grid = document.getElementById('postsGrid');
+ const empty = document.getElementById('noPosts');
+
+ const request = indexedDB.open('MyTownExplorerDB', 1);
+
+ request.onupgradeneeded = (e) => {
+     db = e.target.result;
+     // ensure posts store exists and has keyPath id
+     if(!db.objectStoreNames.contains('posts')){
+     db.createObjectStore('posts', { keyPath: 'id', autoIncrement: true });
+    }
+    // optional rewards or other stores remain as-is
+    };
+
+ request.onsuccess = (e) => {
+     db = e.target.result;
+     migrateAndLoadPosts();
+    };
+
+ request.onerror = (e) => {
+     console.error('DB error', e);
+     empty.textContent = 'DB error — check console';
+    };
+
+ // Normalize/migrate old entries and then render
+ function migrateAndLoadPosts() {
+     const tx = db.transaction('posts','readwrite');
+     const store = tx.objectStore('posts');
+     const getAll = store.getAll();
+     getAll.onsuccess = () => {
+     const rows = getAll.result || [];
+     const idsSeen = new Set();
+     const normalized = [];
+
+     // Normalize each row to unified schema
+     rows.forEach(r => {
+      // possible legacy keys: image, src, description, desc, title, text
+          const src = r.src || r.image || r.dataUrl || r.data || null;
+         const title = r.title || r.name || r.t || '';
+         const desc = r.desc || r.description || r.info || '';
+         const type = r.type || (r.mime && r.mime.startsWith('video') ? 'video' : 'image');
+         const created = r.created || r.date || Date.now();
+         const username = r.username || (r.user && r.user.name) || 'user';
+
+     // Build normalized object
+      const norm = {
+        id: r.id, // keep id for updates
+        username,
+        title,
+        desc,
+        type,
+        src,
+        likes: r.likes || 0,
+        dislikes: r.dislikes || 0,
+        created
+      };
+
+      // If src is a blob/object URL (starts with "blob:"), try to convert to base64? 
+      // (Note: we cannot read the original File from DB; best approach is to re-upload if you have local file.)
+      // For now we keep existing src as-is; but base64 is preferred for persistence.
+
+      // dedupe by src+title
+      const key = (norm.id ? 'id:'+norm.id : (norm.src||'') + '||' + norm.title);
+      if(!idsSeen.has(key)){
+        idsSeen.add(key);
+        normalized.push(norm);
+      } else {
+        // duplicate — remove duplicate entry from store to clean up
+        if (r.id) { try { store.delete(r.id); } catch(e){} }
+      }
+    });
+
+    // Write-back normalized rows that differ (optional)
+    // This will update rows so all posts follow the unified schema (keeps same id)
+    normalized.forEach(n => {
+      if(!n.id){ // if id missing, add as new entry
+        store.add(n);
+      } else {
+        store.put(n);
+       }
+    });
+
+    // Render normalized posts (newest first)
+    normalized.sort((a,b)=> (b.created||0) - (a.created||0));
+    renderPosts(normalized);
+  };
+
+  getAll.onerror = (e) => {
+    console.error('getAll error', e);
+  };
+}
+
+function renderPosts(posts){
+  grid.innerHTML = '';
+  if(!posts || posts.length === 0){
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  posts.forEach(p => {
+    const src = p.src || ''; // safe fallback
+    const box = document.createElement('div');
+    box.style.display = 'flex';
+    box.style.flexDirection = 'column';
+    box.style.gap = '8px';
+
+    // media
+    if(p.type && p.type.indexOf('video') !== -1){
+      const v = document.createElement('video');
+      v.src = src;
+      v.controls = true;
+      v.style.width = '100%';
+      v.style.height = '150px';
+      v.style.objectFit = 'cover';
+      v.style.borderRadius = '10px';
+      box.appendChild(v);
+    } else {
+      const img = document.createElement('img');
+      img.style.width = '100%';
+      img.style.height = '150px';
+      img.style.objectFit = 'cover';
+      img.style.borderRadius = '10px';
+      img.alt = p.title || '';
+      img.src = src;
+      box.appendChild(img);
+    }
+
+    // title + desc container
+    const meta = document.createElement('div');
+    meta.style.textAlign = 'left';
+    meta.style.padding = '6px';
+    const t = document.createElement('div');
+    t.textContent = p.title || '';
+    t.style.fontWeight = '600';
+    t.style.fontSize = '14px';
+    const d = document.createElement('div');
+    d.textContent = p.desc || '';
+    d.style.fontSize = '13px';
+    d.style.color = 'var(--muted)';
+    meta.appendChild(t);
+    meta.appendChild(d);
+    box.appendChild(meta);
+
+    // append to grid
+    const wrapper = document.createElement('div');
+    wrapper.appendChild(box);
+    grid.appendChild(wrapper);
+  });
+}
+
+/* ---------- Edit Profile ---------- */
+function openEdit(){
+  const modal=document.getElementById('editModal');
+  modal.style.display='flex';
+  document.getElementById('editName').value=userData.username||"";
+  document.getElementById('editBio').value=document.getElementById('profileBio').textContent;
+}
+function closeEdit(){document.getElementById('editModal').style.display='none';}
+function saveChanges(){
+  const newName=document.getElementById('editName').value.trim();
+  const newBio=document.getElementById('editBio').value.trim();
+  const newImg=document.getElementById('editImage').files[0];
+
+  if(newName){userData.username=newName;document.getElementById('profileName').textContent=newName;document.getElementById('sideName').textContent='Welcome, '+newName+'!';}
+  if(newBio){document.getElementById('profileBio').textContent=newBio;}
+  if(newImg){
+    const reader=new FileReader();
+    reader.onload=()=>{userData.profile=reader.result;document.getElementById('profileImg').src=reader.result;document.getElementById('sideProfile').src=reader.result;localStorage.setItem('mytownexplorer_data',JSON.stringify(userData));};
+    reader.readAsDataURL(newImg);
+  }else{
+    localStorage.setItem('mytownexplorer_data',JSON.stringify(userData));
+  }
+  closeEdit();
+}
+</script>
+</body>
+</html>
